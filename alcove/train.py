@@ -13,6 +13,12 @@ from alcove.model import DIM_NAMES, PRED_POS, TARGET_NAMES, Alcove, build_memory
 from alcove.records import build_record_tokenizer
 from alcove.world import World
 
+def make_eval_sets(world, train_objs, test_objs, tok, data_cfg, cfg):
+    """Conjuntos de evaluación fijos: objetos de entrenamiento y objetos de prueba."""
+    eval_rng = random.Random(10_000 + cfg.seed)
+    train_set = get_batch(world, train_objs, tok, data_cfg, cfg.n_eval, eval_rng)
+    test_set = get_batch(world, test_objs, tok, data_cfg, cfg.n_eval, eval_rng)
+    return train_set, test_set
 
 @torch.no_grad()
 def evaluate(model, x, y, chunk):
@@ -50,10 +56,7 @@ def train_alcove(data_cfg: DataConfig = None, cfg: AlcoveConfig = None, verbose=
     ])
 
     # Conjuntos de evaluación fijos: objetos de entrenamiento y objetos de prueba.
-    eval_rng = random.Random(10_000 + cfg.seed)
-    x_tr, y_tr = get_batch(world, train_objs, tok, data_cfg, cfg.n_eval, eval_rng)
-    x_te, y_te = get_batch(world, test_objs, tok, data_cfg, cfg.n_eval, eval_rng)
-
+    (x_tr, y_tr), (x_te, y_te) = make_eval_sets(world, train_objs, test_objs, tok, data_cfg, cfg)
     rng = random.Random(cfg.seed)
     history = []
     for step in range(cfg.steps + 1):

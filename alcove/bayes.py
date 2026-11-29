@@ -8,6 +8,9 @@ Conoce las ecuaciones del mundo. Para cada campo objetivo:
 
 Usa la misma causalidad que el GPT y ALCOVE: solo lo que va antes en el registro.
 """
+import math
+
+from alcove.dataset import IGNORE
 from alcove.records import FEATURES, TARGET_FIELDS, UNK
 
 HYPOTHESES = [(u, v, z) for u in (0, 1) for v in (0, 1) for z in (0, 1)]
@@ -106,6 +109,20 @@ def target_probs(tokens, world):
             ev[name] = int(value)
     return probs
 
+def field_losses(world, tok, x, y):
+    """Pérdida media de Bayes por campo en un lote (x, y): el mínimo alcanzable."""
+    sums = {}
+    for b in range(len(x)):
+        tokens = tok.decode(x[b].tolist())
+        for pos, p1 in target_probs(tokens, world).items():
+            target = y[b, pos].item()
+            if target == IGNORE:
+                continue
+            p = p1 if tok.itos[target] == "1" else 1.0 - p1
+            s = sums.setdefault(tokens[pos], [0.0, 0])
+            s[0] -= math.log(p)
+            s[1] += 1
+    return {name: total / n for name, (total, n) in sums.items()}
 
 if __name__ == "__main__":
     from alcove.world import World
