@@ -46,7 +46,33 @@ class DataConfig:
     # Semilla del mundo: fija los nombres de las categorías y los objetos.
     world_seed: int = 0
 
+@dataclass
+class AlcoveConfig:
+    """ALCOVE (Kruschke, 1992): línea base de ejemplares que aprende."""
 
+    # Memoria de ejemplares: cuántos registros guardamos de cada objeto de entrenamiento.
+    # Cada registro guardado es un nodo oculto (1000 objetos x 4 = 4000 nodos).
+    records_per_object: int = 4
+
+    # c: especificidad (anchura de los campos receptivos). Kruschke usó 6,5 con Shepard et al.
+    specificity: float = 6.5
+
+    # phi: escala de las salidas antes del softmax. Con entropía cruzada es redundante
+    # con el tamaño de los pesos w, así que lo dejamos en 1.
+    phi: float = 1.0
+
+    # Tasas de aprendizaje (descenso de gradiente simple, como en el artículo).
+    lr_w: float = 0.01          # lambda_w: pesos de asociación
+    lr_alpha: float = 0.05      # lambda_alpha: atención (0 = sin aprendizaje de atención)
+
+    # Entrenamiento y evaluación: los mismos valores que la fase 1 del GPT.
+    steps: int = 3000
+    batch_size: int = 64
+    eval_every: int = 250
+    n_eval: int = 2000
+    eval_chunk: int = 250       # se evalúa por trozos para no llenar la memoria
+    seed: int = 0               # semilla de los lotes
+    memory_seed: int = 1        # semilla de los registros guardados en memoria
 
 @dataclass
 class TrainConfig:
