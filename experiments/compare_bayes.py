@@ -36,8 +36,10 @@ def compare(model, world, tok, x, y, chunk=250):
             stats[name]["alcove"].append(-math.log(pa if target else 1 - pa))
             stats[name]["bayes"].append(-math.log(pb if target else 1 - pb))
             stats[name]["kl"].append(pb * math.log(pb / pa) + (1 - pb) * math.log((1 - pb) / (1 - pa)))
-    return {name: {k: sum(v) / len(v) for k, v in s.items()} for name, s in stats.items()}
-
+        out = {name: {k: sum(v) / len(v) for k, v in s.items()} for name, s in stats.items()}
+    for name, s in stats.items():
+        out[name]["n"] = len(s["kl"])           # nº de ejemplos evaluados en ese campo
+    return out
 
 def print_table(title, results):
     print(f"\n{title}")
