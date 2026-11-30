@@ -39,14 +39,14 @@ def causal_mask():
     return allowed
 
 
-def build_memory(world, objects, tokenizer, data_cfg, per_object, rng):
+def build_memory(world, objects, tokenizer, data_cfg, per_object, rng, observe=sample_observed):
     """Los ejemplares: per_object registros de cada objeto, tal como se vivieron
     (con su encuentro y su máscara de observación). Devuelve un tensor (N, 21)."""
     xs = []
     for obj in objects:
         for _ in range(per_object):
             enc = world.sample_encounter(obj, rng=rng)
-            x, _ = encode_example(tokenizer, obj, enc, sample_observed(data_cfg, rng))
+            x, _ = encode_example(tokenizer, obj, enc, observe(data_cfg, rng))
             xs.append(x)
     return torch.tensor(xs, dtype=torch.long)
 

@@ -7,8 +7,9 @@ import random
 import torch
 import torch.nn.functional as F
 
+from alcove.compositional import get_batch_with                                   # ← línea nueva
 from alcove.config import AlcoveConfig, DataConfig
-from alcove.dataset import IGNORE, get_batch, split_objects
+from alcove.dataset import IGNORE, get_batch, sample_observed, split_objects      # ← añade sample_observed
 from alcove.model import DIM_NAMES, PRED_POS, TARGET_NAMES, Alcove, build_memory
 from alcove.records import build_record_tokenizer
 from alcove.world import World
@@ -38,7 +39,7 @@ def evaluate(model, x, y, chunk):
     return total, per_field
 
 
-def train_alcove(data_cfg: DataConfig = None, cfg: AlcoveConfig = None, verbose=True):
+def train_alcove(data_cfg: DataConfig = None, cfg: AlcoveConfig = None, verbose=True, observe=sample_observed):
     data_cfg = data_cfg if data_cfg is not None else DataConfig()
     cfg = cfg if cfg is not None else AlcoveConfig()
 
@@ -48,7 +49,7 @@ def train_alcove(data_cfg: DataConfig = None, cfg: AlcoveConfig = None, verbose=
     train_objs, test_objs = split_objects(world, data_cfg)
 
     memory = build_memory(world, train_objs, tok, data_cfg, cfg.records_per_object,
-                          random.Random(cfg.memory_seed))
+                          random.Random(cfg.memory_seed), observe)
     model = Alcove(memory, tok, cfg)
     opt = torch.optim.SGD([
         {"params": [model.w], "lr": cfg.lr_w},
@@ -70,7 +71,7 @@ def train_alcove(data_cfg: DataConfig = None, cfg: AlcoveConfig = None, verbose=
                 print(f"paso {step:5d} | entrenamiento {loss_tr:.3f} | prueba {loss_te:.3f} | {fields}")
         if step == cfg.steps:
             break
-        x, y = get_batch(world, train_objs, tok, data_cfg, cfg.batch_size, rng)
+        x, y = get_batch_with(world, train_objs, tok, data_cfg, cfg.batch_size, rng, observe)
         _, loss = model(x, y)
         opt.zero_grad()
         loss.backward()
